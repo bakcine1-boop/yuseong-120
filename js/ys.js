@@ -42,15 +42,18 @@
     rvs.forEach(el => io.observe(el));
   }
 
-  /* route map */
-  const stops = $$('.stops li'), pins = $$('.map .pin');
+  /* places: 지도 핀과 이야기 연결 */
+  const places = $$('.place'), pins = $$('.map .pin');
   const setStop = id => {
-    stops.forEach(s => s.classList.toggle('on', s.dataset.id === id));
-    pins.forEach(p => p.querySelector('circle.ring').setAttribute('r', p.dataset.id === id ? 22 : 0));
+    places.forEach(s => s.classList.toggle('on', s.dataset.id === id));
+    pins.forEach(p => { p.classList.toggle('on', p.dataset.id === id); p.querySelector('circle.ring').setAttribute('r', p.dataset.id === id ? 28 : 0); });
   };
-  stops.forEach(s => { s.addEventListener('mouseenter', () => setStop(s.dataset.id)); s.addEventListener('click', () => setStop(s.dataset.id)); });
-  pins.forEach(p => p.addEventListener('click', () => setStop(p.dataset.id)));
-  if (stops[0]) setStop(stops[0].dataset.id);
+  if (places.length) {
+    const pio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) setStop(e.target.dataset.id); }), { rootMargin: '-45% 0px -50% 0px' });
+    places.forEach(p => pio.observe(p));
+    pins.forEach(p => p.addEventListener('click', () => { const t = document.getElementById(p.dataset.id); if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }));
+    setStop('p1');
+  }
 
   /* youtube */
   $$('.yt').forEach(b => {
@@ -67,48 +70,53 @@
     b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
 
-  /* quiz */
-  const Q = [
-    { q: '1907년 4월 2일, 다섯 사람이 처음 예배를 드린 곳은 어디일까요?', o: ['원동리 이영서의 집', '봉명리 적산가옥', '과수원 예배당'], a: 0, e: '회덕군 현내면 원동리 이영서의 집입니다. 지금의 유성구 상대동이에요.' },
-    { q: '창립 이듬해인 1908년, 교회가 마을 사람들을 위해 연 것은 무엇일까요?', o: ['유치원', '야학(한글·한문 강습소)', '무료급식소'], a: 1, e: '야학입니다. 한글과 한문을 가르쳐 글을 모르는 이웃을 도왔어요.' },
-    { q: '이도명 전도사의 기념비(1939)를 세운 사람은 누구일까요?', o: ['선교사들', '교회 청년회', '박광희 옹'], a: 2, e: '박광희 옹이 비문을 짓고 비용을 스스로 들여 세웠다고 교회 연혁은 적고 있어요.' },
-    { q: '1954년에 문을 열어 1987년까지 33년 동안 아이들을 길러 낸 곳은?', o: ['유성유치원', '성서연구원', '사랑 나눔의 집'], a: 0, e: '유성유치원입니다. 교회 연혁은 ‘대덕군에서 최초의 유치원’이라고 적고 있어요.' },
-    { q: '1968년 10월에 봉헌한 흙벽돌 예배당의 넓이는?', o: ['23평', '70평', '403평'], a: 1, e: '70평입니다. 403평은 1986년에 봉헌한 지금의 예배당이에요.' }
+  /* 비문 열한 글자 */
+  const CH = [
+    ['傳', '전할 전', '전하다. 복음을 전하는 사람이라는 뜻의 첫 글자입니다.'],
+    ['道', '길 도', '길, 가르침. 傳道는 ‘가르침을 전한다’, 곧 복음을 전한다는 말입니다.'],
+    ['師', '스승 사', '스승. 傳道師는 복음을 전하는 사람, 전도사입니다.'],
+    ['李', '오얏 리(이)', '성씨 이(李). 여기서부터 이름입니다.'],
+    ['道', '길 도', '이름의 가운데 글자. 傳道의 道와 같은 글자예요. 찾았나요?'],
+    ['明', '밝을 명', '밝다. 이름 이도명(李道明)의 마지막 글자입니다.'],
+    ['先', '먼저 선', '먼저. 先生은 ‘먼저 난 사람’, 존경하는 어른을 부르는 말입니다.'],
+    ['生', '날 생', '나다, 살다. 先生 두 글자로 그를 높여 불렀습니다.'],
+    ['記', '기록할 기', '적다, 기록하다. 記念은 ‘적어 두고 마음에 새긴다’는 뜻입니다.'],
+    ['念', '생각 념', '생각하다. 記念은 오늘 말로 ‘기념’입니다.'],
+    ['碑', '비석 비', '비석. 돌에 새겨 세운 기록입니다.']
   ];
-  const qn = $('#qn'), qq = $('#qq'), qo = $('#qo'), qf = $('#qf'), qx = $('#qx');
-  if (qq) {
-    let i = 0, score = 0, done = false;
-    const show = () => {
-      const it = Q[i];
-      qn.textContent = i + 1; qq.textContent = it.q; qf.textContent = ''; qx.hidden = true; qo.innerHTML = '';
-      it.o.forEach((t, k) => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
-        b.addEventListener('click', () => {
-          const ok = k === it.a; if (ok) score++;
-          $$('button', qo).forEach((x, j) => { x.disabled = true; if (j === it.a) x.classList.add('ok'); else if (j === k) x.classList.add('no'); });
-          qf.textContent = (ok ? '맞았어요. ' : '아쉬워요. ') + it.e;
-          qx.hidden = false; qx.textContent = i < Q.length - 1 ? '다음 문제' : '결과 보기';
-          qx.focus({ preventScroll: true });
-        });
-        qo.appendChild(b);
+  const col = $('#insCol');
+  if (col) {
+    const seen = new Set();
+    const icCh = $('#icCh'), icRd = $('#icRd'), icTx = $('#icTx'), insN = $('#insN');
+    CH.forEach((c, i) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = c[0];
+      b.setAttribute('aria-label', `${i + 1}번째 글자 ${c[0]}, ${c[1]}`);
+      b.addEventListener('click', () => {
+        seen.add(i); b.classList.add('read');
+        $$('button', col).forEach(x => x.classList.toggle('cur', x === b));
+        icCh.textContent = c[0]; icRd.textContent = c[1]; icTx.textContent = c[2];
+        insN.textContent = seen.size;
+        if (seen.size === CH.length) {
+          icRd.textContent = '傳道師 李道明 先生 記念碑';
+          icTx.textContent = '“복음을 전한 이도명 선생을 기억하는 비.” 1939년 박광희 옹이 비문을 짓고 비용을 스스로 들여 교회 땅에 세웠다고 교회 연혁은 적습니다. 열한 글자를 모두 읽었어요.';
+          $('.ins-card').classList.add('done');
+        }
       });
-    };
-    qx.addEventListener('click', () => {
-      if (done) { done = false; i = 0; score = 0; show(); return; }
-      if (i < Q.length - 1) { i++; show(); return; }
-      qn.textContent = '끝'; qq.textContent = `다섯 문제 중 ${score}문제를 맞혔어요.`;
-      qo.innerHTML = ''; qf.textContent = score === 5 ? '120년의 이야기를 잘 알고 있네요. 이 이야기를 다음 세대에게 전해 주세요.' : '페이지 위쪽의 여덟 개의 방을 다시 걸어 보면 답이 모두 있어요.';
-      qx.textContent = '처음부터 다시'; done = true;
+      li.appendChild(b); col.appendChild(li);
     });
-    show();
   }
 
-  /* countdown */
+  /* countdown: 한국 시간 자정 기준 날짜 차이 */
   const dd = $('#dday');
   if (dd) {
-    const target = new Date('2027-04-02T00:00:00+09:00').getTime();
-    const days = Math.ceil((target - Date.now()) / 86400000);
-    dd.textContent = days > 0 ? days : (days === 0 ? 'D-Day' : '120');
-    const lbl = $('#ddayLbl'); if (days <= 0 && lbl) lbl.textContent = '창립 120주년을 맞았습니다';
+    const kst = new Date(Date.now() + 9 * 3600e3);
+    const today0 = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate());
+    const target0 = Date.UTC(2027, 3, 2);
+    const days = Math.round((target0 - today0) / 864e5);
+    const lbl = $('#ddayLbl');
+    if (days > 0) dd.textContent = days;
+    else if (days === 0) { dd.textContent = '오늘'; dd.nextElementSibling.textContent = ''; if (lbl) lbl.textContent = '창립 만 120년이 되는 날'; }
+    else { dd.parentElement.textContent = '2027년 4월 2일, 창립 120주년을 맞았습니다.'; }
   }
 })();
